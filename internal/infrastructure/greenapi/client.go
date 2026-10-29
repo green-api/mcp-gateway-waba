@@ -59,8 +59,8 @@ func (c *Client) buildURL(instanceID uint64, method string, pathSegments ...stri
 	}
 	parts := make([]string, 0, len(pathSegments)+2)
 	parts = append(parts, fmt.Sprintf("%s/waInstance%d/%s", base, instanceID, method))
-	parts = append(parts, pathSegments...)
 	parts = append(parts, creds.APIToken)
+	parts = append(parts, pathSegments...)
 	return strings.Join(parts, "/"), nil
 }
 

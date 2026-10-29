@@ -504,7 +504,7 @@ func TestClient_DeleteNotification_PathAndVerb(t *testing.T) {
 	if err := client.DeleteNotification(context.Background(), testInstanceID, 42); err != nil {
 		t.Fatalf("DeleteNotification: %v", err)
 	}
-	want := fmt.Sprintf("/waInstance%d/deleteNotification/42/%s", testInstanceID, testToken)
+	want := fmt.Sprintf("/waInstance%d/deleteNotification/%s/42", testInstanceID, testToken)
 	if rec.method != http.MethodDelete || rec.path != want {
 		t.Errorf("request: %s %s, want DELETE %s", rec.method, rec.path, want)
 	}
