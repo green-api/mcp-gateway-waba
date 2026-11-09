@@ -61,7 +61,7 @@ For self-hosted or stdio deployments call `waba_connect` first with `instance_id
 |---|---|
 | `waba_create_template` | Create and submit a template. Params: `element_name`, `language_code`, `category` (AUTHENTICATION/MARKETING/UTILITY), `template_type` (TEXT/IMAGE/VIDEO/DOCUMENT/CAROUSEL), `vertical`, `content`, `example`, optional `header`, `example_header`, `footer`, `buttons`, `cards`, `media_url`, `enable_sample`, `add_security_recommendation`, `code_expiration_minutes` |
 | `waba_edit_template` | Edit a REJECTED, APPROVED or PAUSED template. Params: `template_id` plus the fields to change |
-| `waba_get_templates` | List templates with status. Optional `status` filter |
+| `waba_get_templates` | List templates with status, newest first. Optional `status` filter. Large lists come in pages: pass `next_offset` from the response as `offset` |
 | `waba_get_template` | One template. Params: `template_id` |
 | `waba_delete_template` | Delete by name. Params: `element_name` |
 | `waba_delete_template_by_id` | Delete one version. Params: `element_name`, `template_id` |

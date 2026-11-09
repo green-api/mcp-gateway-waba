@@ -6,9 +6,10 @@ const (
 	widgetMIMEType             = "text/html;profile=mcp-app"
 	templatesWidgetDescription = "Interactive list of WABA message templates with status filter, template details and quick actions"
 
-	instanceIDHint = "WABA instance ID from console.green-api.com"
-	chatIDHint     = "Recipient chat ID: phone number in international format without plus or spaces followed by @c.us, for example 11001234567@c.us. Group chats are not supported by WABA"
-	windowHint     = "Meta delivers free-form messages only inside the 24-hour customer service window opened by the customer's last incoming message. Outside that window use " + ToolSendTemplate + " with an APPROVED template"
+	instanceIDHint        = "WABA instance ID from console.green-api.com"
+	sessionInstanceIDHint = instanceIDHint + ". Omit it when signed in through OAuth: the signed-in instance is used"
+	chatIDHint            = "Recipient chat ID: phone number in international format without plus or spaces followed by @c.us, for example 11001234567@c.us. Group chats are not supported by WABA"
+	windowHint            = "Meta delivers free-form messages only inside the 24-hour customer service window opened by the customer's last incoming message. Outside that window use " + ToolSendTemplate + " with an APPROVED template"
 
 	greenAPIDocsURL   = "https://green-api.com/en/docs/api/"
 	serviceMethodHint = greenAPIDocsURL

@@ -148,28 +148,7 @@ func (m *ProxyAuthManager) ValidateCredentials(ctx context.Context, creds *domai
 	}
 	m.cacheMu.RUnlock()
 
-	// Add the credentials temporarily to the fallback store for validation
-	originalCreds, hadOriginal := func() (*domain.InstanceCredentials, bool) {
-		if orig, err := m.fallbackStore.GetCredentials(creds.InstanceID); err == nil {
-			return orig, true
-		}
-		return nil, false
-	}()
-
-	// Temporarily add the credentials for validation
-	m.fallbackStore.AddInstance(creds)
-	defer func() {
-		if hadOriginal {
-			// Restore original credentials
-			m.fallbackStore.AddInstance(originalCreds)
-		} else {
-			// Remove the temporary credentials
-			m.fallbackStore.RemoveInstance(creds.InstanceID)
-		}
-	}()
-
-	// Try to call getStateInstance to validate credentials
-	_, err := m.client.GetStateInstance(ctx, creds.InstanceID)
+	_, err := m.client.GetStateInstance(WithCredentials(ctx, creds), creds.InstanceID)
 	if err != nil {
 		return fmt.Errorf("credential validation failed: %w", err)
 	}
@@ -322,13 +301,16 @@ func (m *ProxyAuthManager) ProxyAuthMiddleware() func(http.Handler) http.Handler
 			}
 
 			// Add credentials and instance ID to context for downstream handlers
-			ctx = context.WithValue(ctx, credentialsContextKey, creds)
-			ctx = context.WithValue(ctx, instanceIDContextKey, creds.InstanceID)
-			r = r.WithContext(ctx)
+			r = r.WithContext(WithCredentials(ctx, creds))
 
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func WithCredentials(ctx context.Context, creds *domain.InstanceCredentials) context.Context {
+	ctx = context.WithValue(ctx, credentialsContextKey, creds)
+	return context.WithValue(ctx, instanceIDContextKey, creds.InstanceID)
 }
 
 // GetCredentialsFromContext extracts credentials from request context.

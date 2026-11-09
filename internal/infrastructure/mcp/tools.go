@@ -27,6 +27,10 @@ func registerTools(s *Server) {
 }
 
 func instanceArg() mcp.ToolOption {
+	return mcp.WithNumber("instance_id", mcp.Description(sessionInstanceIDHint))
+}
+
+func requiredInstanceArg() mcp.ToolOption {
 	return mcp.WithNumber("instance_id", mcp.Required(), mcp.Description(instanceIDHint))
 }
 
@@ -45,7 +49,7 @@ func registerSessionTools(s *Server) {
 	s.addTool(
 		mcp.NewTool(ToolConnect,
 			mcp.WithDescription("Register a GREEN-API WABA (official WhatsApp Business API) instance for this session and validate its credentials. Not needed on the hosted server, where OAuth binds the instance automatically."),
-			instanceArg(),
+			requiredInstanceArg(),
 			mcp.WithString("api_token", mcp.Required(), mcp.Description("Instance API token from console.green-api.com")),
 			mcp.WithString("api_url", mcp.Description("API base URL, defaults to "+config.DefaultAPIURL)),
 		),
@@ -53,6 +57,16 @@ func registerSessionTools(s *Server) {
 			instanceID, err := resolveInstanceID(ctx, req)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
+			}
+			if creds, ok := infrastructure.GetCredentialsFromContext(ctx); ok {
+				if creds.InstanceID != instanceID {
+					return mcp.NewToolResultError(fmt.Sprintf("This session is signed in to instance %d. To use instance %d, sign in with it instead.", creds.InstanceID, instanceID)), nil
+				}
+				state, err := s.client.GetMethod(ctx, instanceID, domain.MethodGetStateInstance)
+				if err != nil {
+					return mcp.NewToolResultError(fmt.Sprintf("Connection failed: %s", err.Error())), nil
+				}
+				return mcp.NewToolResultText(fmt.Sprintf(`{"connected": true, "instance_id": %d, "state": %s}`, instanceID, string(state))), nil
 			}
 			apiToken, err := req.RequireString("api_token")
 			if err != nil {
@@ -81,6 +95,9 @@ func registerSessionTools(s *Server) {
 			instanceID, err := resolveInstanceID(ctx, req)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
+			}
+			if _, ok := infrastructure.GetCredentialsFromContext(ctx); ok {
+				return mcp.NewToolResultError("This session is bound to the instance it signed in with. To disconnect, remove the connector in your MCP client."), nil
 			}
 			s.credentials.RemoveInstance(instanceID)
 			return mcp.NewToolResultText(fmt.Sprintf(`{"disconnected": true, "instance_id": %d}`, instanceID)), nil
@@ -407,9 +424,10 @@ func registerTemplateTools(s *Server) {
 
 	s.addTool(
 		mcp.NewTool(ToolGetTemplates,
-			mcp.WithDescription("List all message templates of the account with their Meta review status (PENDING, APPROVED, REJECTED, FAILED, PAUSED). Only APPROVED templates can be sent. Optionally filter by status."),
+			mcp.WithDescription("List all message templates of the account with their Meta review status (PENDING, APPROVED, REJECTED, FAILED, PAUSED). Only APPROVED templates can be sent. Optionally filter by status. Newest first; a large list is returned in pages: when next_offset is present, call again with that offset."),
 			instanceArg(),
 			mcp.WithString("status", mcp.Enum(domain.TemplateStatuses...), mcp.Description("Return only templates with this status")),
+			mcp.WithNumber("offset", mcp.Description("Number of templates to skip, taken from next_offset of the previous page. Default 0")),
 		),
 		mcpgo.ToolHandlerFunc(func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			instanceID, err := resolveInstanceID(ctx, req)
@@ -417,20 +435,11 @@ func registerTemplateTools(s *Server) {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
 			status := strings.ToUpper(req.GetString("status", ""))
-			if status == "" {
-				return rawResult(s.client.GetMethod(ctx, instanceID, domain.MethodGetTemplates))
-			}
 			resp, err := s.client.GetTemplates(ctx, instanceID)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
-			filtered := make([]domain.Template, 0, len(resp.Templates))
-			for _, tpl := range resp.Templates {
-				if tpl.Status == status {
-					filtered = append(filtered, tpl)
-				}
-			}
-			return jsonResult(domain.GetTemplatesResponse{Templates: filtered})
+			return jsonResult(templatesList(resp.Templates, status, req.GetInt("offset", 0)))
 		}),
 	)
 

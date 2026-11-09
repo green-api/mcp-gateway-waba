@@ -3,6 +3,7 @@ package mcp
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"slices"
 	"strings"
 	"testing"
 
@@ -66,6 +67,18 @@ func TestRegisteredToolsUsePrefixAndTitles(t *testing.T) {
 	}
 }
 
+func TestInstanceIDIsOnlyRequiredWhereItNamesTheInstance(t *testing.T) {
+	wantRequired := map[string]bool{ToolConnect: true, ToolDeleteInstance: true}
+	for name, entry := range newTestServer().mcp.ListTools() {
+		if _, ok := entry.Tool.InputSchema.Properties["instance_id"]; !ok {
+			continue
+		}
+		if got := slices.Contains(entry.Tool.InputSchema.Required, "instance_id"); got != wantRequired[name] {
+			t.Errorf("%s: instance_id required = %v, want %v", name, got, wantRequired[name])
+		}
+	}
+}
+
 func TestNoWhatsAppOnlyToolsRegistered(t *testing.T) {
 	tools := newTestServer().mcp.ListTools()
 	for _, name := range []string{"waba_get_qr", "waba_get_contacts", "waba_create_group", "waba_send_poll", "waba_check_whatsapp", "whatsapp_send_message", "waba_call_green_api_method"} {
@@ -94,14 +107,8 @@ func TestServiceMethodToolPointsAtDocsAndHidesItsShape(t *testing.T) {
 			t.Errorf("missing input property %q", key)
 		}
 	}
-	requiredSet := map[string]bool{}
-	for _, r := range schema.Required {
-		requiredSet[r] = true
-	}
-	for _, key := range []string{"instance_id", "request"} {
-		if !requiredSet[key] {
-			t.Errorf("%q should be required", key)
-		}
+	if !slices.Contains(schema.Required, "request") {
+		t.Error("request should be required")
 	}
 
 	requestSchema, ok := schema.Properties["request"].(map[string]any)

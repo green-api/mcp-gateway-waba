@@ -369,3 +369,26 @@ func TestProxyAuthMiddleware(t *testing.T) {
 		})
 	}
 }
+
+func TestProxyAuthManager_ValidateCredentialsDoesNotTouchSharedStore(t *testing.T) {
+	store := NewCredentialManager()
+	creds := &domain.InstanceCredentials{InstanceID: 1101000001, APIToken: "user-token", APIURL: "https://api.green-api.com"}
+	client := &MockWhatsAppClient{
+		GetStateInstanceFunc: func(ctx context.Context, instanceID uint64) (*domain.StateInstanceResponse, error) {
+			if got, ok := GetCredentialsFromContext(ctx); !ok || got.APIToken != "user-token" {
+				t.Errorf("validation must carry the credentials in the context, got %v", got)
+			}
+			if _, err := store.GetCredentials(instanceID); err == nil {
+				t.Error("validation must not write the credentials into the shared store")
+			}
+			return &domain.StateInstanceResponse{StateInstance: "authorized"}, nil
+		},
+	}
+	m := NewProxyAuthManager(client, store, 300)
+	if err := m.ValidateCredentials(context.Background(), creds); err != nil {
+		t.Fatalf("ValidateCredentials: %v", err)
+	}
+	if len(store.ListInstances()) != 0 {
+		t.Error("shared store is not empty after validation")
+	}
+}

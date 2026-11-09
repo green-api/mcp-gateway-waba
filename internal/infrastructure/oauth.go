@@ -51,7 +51,6 @@ const (
 type OAuthServer struct {
 	issuerURL string
 	client    application.WhatsAppClient
-	store     application.CredentialStore
 
 	codeMu sync.Mutex
 	codes  map[string]*pendingCode
@@ -78,11 +77,10 @@ type issuedToken struct {
 
 // NewOAuthServer creates a new OAuth 2.0 server.
 // issuerURL is the public base URL of this server (e.g. https://mcp.green-api.com).
-func NewOAuthServer(issuerURL string, client application.WhatsAppClient, store application.CredentialStore) *OAuthServer {
+func NewOAuthServer(issuerURL string, client application.WhatsAppClient) *OAuthServer {
 	return &OAuthServer{
 		issuerURL: strings.TrimRight(issuerURL, "/"),
 		client:    client,
-		store:     store,
 		codes:     make(map[string]*pendingCode),
 		tokens:    make(map[string]*issuedToken),
 	}
@@ -484,26 +482,8 @@ func (o *OAuthServer) processForm(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, cbURL.String(), http.StatusFound)
 }
 
-// validateCredentials temporarily registers credentials, calls GetStateInstance,
-// then restores the previous state of the store entry.
 func (o *OAuthServer) validateCredentials(ctx context.Context, creds *domain.InstanceCredentials) error {
-	orig, hadOriginal := func() (*domain.InstanceCredentials, bool) {
-		if c, err := o.store.GetCredentials(creds.InstanceID); err == nil {
-			return c, true
-		}
-		return nil, false
-	}()
-
-	o.store.AddInstance(creds)
-	defer func() {
-		if hadOriginal {
-			o.store.AddInstance(orig)
-		} else {
-			o.store.RemoveInstance(creds.InstanceID)
-		}
-	}()
-
-	_, err := o.client.GetStateInstance(ctx, creds.InstanceID)
+	_, err := o.client.GetStateInstance(WithCredentials(ctx, creds), creds.InstanceID)
 	return err
 }
 

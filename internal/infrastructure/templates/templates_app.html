@@ -279,12 +279,16 @@
   }
 
   function parseTemplates(raw) {
+    let data;
     try {
-      const data = JSON.parse(raw);
-      all = Array.isArray(data) ? data : (Array.isArray(data.templates) ? data.templates : []);
+      data = JSON.parse(raw);
     } catch {
-      all = [];
+      showError();
+      return;
     }
+    if (Array.isArray(data)) all = data;
+    else if (data && Array.isArray(data.templates)) all = data.templates;
+    else { showError(); return; }
     all.sort((a, b) => (b.modifiedOn || 0) - (a.modifiedOn || 0));
     loaded = true;
     render();

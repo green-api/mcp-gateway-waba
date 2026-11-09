@@ -227,7 +227,7 @@ docker run --rm -i \
 
 - `waba_create_template` — создание шаблона и отправка на проверку в Meta
 - `waba_edit_template` — редактирование шаблона в статусе REJECTED, APPROVED или PAUSED
-- `waba_get_templates` — список шаблонов с необязательным фильтром по статусу
+- `waba_get_templates` — список шаблонов от новых к старым с необязательным фильтром по статусу; большой список приходит частями (`offset`, `next_offset`)
 - `waba_get_template` — один шаблон по ID
 - `waba_delete_template` — удаление по имени элемента
 - `waba_delete_template_by_id` — удаление одной версии по ID

@@ -155,12 +155,12 @@ func faviconHandler() http.HandlerFunc {
 }
 
 // mcpContextFunc returns a context function that propagates the authenticated
-// instance ID and the public base URL of this request from the HTTP request
+// credentials and the public base URL of this request from the HTTP request
 // context into the MCP tool/resource handler context.
 func mcpContextFunc(ctx context.Context, r *http.Request) context.Context {
 	ctx = context.WithValue(ctx, publicBaseURLKey{}, requestBaseURL(r))
-	if id, ok := infrastructure.GetInstanceIDFromContext(r.Context()); ok {
-		return context.WithValue(ctx, infrastructure.AuthInstanceIDKey, id)
+	if creds, ok := infrastructure.GetCredentialsFromContext(r.Context()); ok {
+		return infrastructure.WithCredentials(ctx, creds)
 	}
 	return ctx
 }
@@ -319,19 +319,14 @@ func (s *Server) ServeSSEWithAuth(ctx context.Context, port int, authManager *in
 	return s.listenAndServe(httpSrv)
 }
 
-// injectCredentials wraps a handler with credential injection from the request context.
-// Credentials are removed from the store when a GET connection closes (SSE/stream),
-// but kept alive during short-lived POST tool calls.
+// injectCredentials rejects requests that reached the MCP handler without authenticated
+// credentials. Credentials are never copied into the shared store: tools read them from
+// the request context, so one session cannot reach another session's instance.
 func (s *Server) injectCredentials(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		creds, ok := infrastructure.GetCredentialsFromContext(r.Context())
-		if !ok {
+		if _, ok := infrastructure.GetCredentialsFromContext(r.Context()); !ok {
 			http.Error(w, "No credentials in context", http.StatusInternalServerError)
 			return
-		}
-		s.credentials.AddInstance(creds)
-		if r.Method == http.MethodGet {
-			defer s.credentials.RemoveInstance(creds.InstanceID)
 		}
 		next.ServeHTTP(w, r)
 	})

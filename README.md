@@ -227,7 +227,7 @@ docker run --rm -i \
 
 - `waba_create_template` — create and submit a template to Meta
 - `waba_edit_template` — edit a REJECTED, APPROVED or PAUSED template
-- `waba_get_templates` — list templates, optional status filter
+- `waba_get_templates` — list templates newest first, optional status filter; large lists come in pages (`offset`, `next_offset`)
 - `waba_get_template` — one template by ID
 - `waba_delete_template` — delete by element name
 - `waba_delete_template_by_id` — delete one version by ID

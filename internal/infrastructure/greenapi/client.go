@@ -14,6 +14,7 @@ import (
 
 	"github.com/green-api/mcp-gateway-waba/internal/application"
 	"github.com/green-api/mcp-gateway-waba/internal/domain"
+	"github.com/green-api/mcp-gateway-waba/internal/infrastructure"
 	"github.com/green-api/mcp-gateway-waba/internal/infrastructure/config"
 )
 
@@ -33,8 +34,18 @@ func NewClient(credentials application.CredentialStore, metrics application.Metr
 	}
 }
 
-func (c *Client) backendBase(instanceID uint64, method string) (string, *domain.InstanceCredentials, error) {
-	creds, err := c.credentials.GetCredentials(instanceID)
+func (c *Client) credentialsFor(ctx context.Context, instanceID uint64) (*domain.InstanceCredentials, error) {
+	if creds, ok := infrastructure.GetCredentialsFromContext(ctx); ok {
+		if creds.InstanceID != instanceID {
+			return nil, fmt.Errorf("this session is signed in to instance %d and cannot access instance %d", creds.InstanceID, instanceID)
+		}
+		return creds, nil
+	}
+	return c.credentials.GetCredentials(instanceID)
+}
+
+func (c *Client) backendBase(ctx context.Context, instanceID uint64, method string) (string, *domain.InstanceCredentials, error) {
+	creds, err := c.credentialsFor(ctx, instanceID)
 	if err != nil {
 		return "", nil, err
 	}
@@ -52,8 +63,8 @@ func (c *Client) backendBase(instanceID uint64, method string) (string, *domain.
 	return strings.TrimRight(creds.APIURL, "/"), creds, nil
 }
 
-func (c *Client) buildURL(instanceID uint64, method string, pathSegments ...string) (string, error) {
-	base, creds, err := c.backendBase(instanceID, method)
+func (c *Client) buildURL(ctx context.Context, instanceID uint64, method string, pathSegments ...string) (string, error) {
+	base, creds, err := c.backendBase(ctx, instanceID, method)
 	if err != nil {
 		return "", err
 	}
@@ -84,7 +95,7 @@ func (c *Client) httpRequest(ctx context.Context, httpMethod, url string, body i
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("http %s %s: %w", httpMethod, maskURL(url), err)
+		return nil, fmt.Errorf("http %s %s: %w", httpMethod, maskURL(url), withoutURL(err))
 	}
 	defer resp.Body.Close()
 
@@ -139,7 +150,7 @@ func (c *Client) multipartRequest(ctx context.Context, url string, fields map[st
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("multipart request: %w", err)
+		return nil, fmt.Errorf("multipart request %s: %w", maskURL(url), withoutURL(err))
 	}
 	defer resp.Body.Close()
 
@@ -195,7 +206,7 @@ func (c *Client) call(ctx context.Context, method, verb, url string, body interf
 }
 
 func (c *Client) CallMethod(ctx context.Context, instanceID uint64, method string, body interface{}) (json.RawMessage, error) {
-	url, err := c.buildURL(instanceID, method)
+	url, err := c.buildURL(ctx, instanceID, method)
 	if err != nil {
 		c.metrics.RecordAPIRequest(method, time.Now(), err)
 		return nil, err
@@ -208,7 +219,7 @@ func (c *Client) CallMethod(ctx context.Context, instanceID uint64, method strin
 }
 
 func (c *Client) GetMethod(ctx context.Context, instanceID uint64, method string) (json.RawMessage, error) {
-	url, err := c.buildURL(instanceID, method)
+	url, err := c.buildURL(ctx, instanceID, method)
 	if err != nil {
 		c.metrics.RecordAPIRequest(method, time.Now(), err)
 		return nil, err
@@ -229,7 +240,7 @@ func (c *Client) RawMethod(ctx context.Context, instanceID uint64, httpMethod, m
 		return nil, err
 	}
 
-	url, err := c.buildURL(instanceID, method)
+	url, err := c.buildURL(ctx, instanceID, method)
 	if err != nil {
 		c.metrics.RecordAPIRequest(method, time.Now(), err)
 		return nil, err
@@ -266,7 +277,7 @@ func (c *Client) SendFileByURL(ctx context.Context, instanceID uint64, req domai
 }
 
 func (c *Client) SendFileByUpload(ctx context.Context, instanceID uint64, chatID, caption, filename string, fileData []byte) (*domain.SendFileByUploadResponse, error) {
-	url, err := c.buildURL(instanceID, domain.MethodSendFileByUpload)
+	url, err := c.buildURL(ctx, instanceID, domain.MethodSendFileByUpload)
 	if err != nil {
 		c.metrics.RecordAPIRequest(domain.MethodSendFileByUpload, time.Now(), err)
 		return nil, err
@@ -347,7 +358,7 @@ func (c *Client) ReceiveNotification(ctx context.Context, instanceID uint64) (*d
 }
 
 func (c *Client) DeleteNotification(ctx context.Context, instanceID uint64, receiptID int) error {
-	url, err := c.buildURL(instanceID, domain.MethodDeleteNotification, strconv.Itoa(receiptID))
+	url, err := c.buildURL(ctx, instanceID, domain.MethodDeleteNotification, strconv.Itoa(receiptID))
 	if err != nil {
 		c.metrics.RecordAPIRequest(domain.MethodDeleteNotification, time.Now(), err)
 		return err
@@ -365,7 +376,7 @@ func (c *Client) GetMessage(ctx context.Context, instanceID uint64, req domain.G
 }
 
 func (c *Client) journal(ctx context.Context, instanceID uint64, method string, minutes int) (json.RawMessage, error) {
-	url, err := c.buildURL(instanceID, method)
+	url, err := c.buildURL(ctx, instanceID, method)
 	if err != nil {
 		c.metrics.RecordAPIRequest(method, time.Now(), err)
 		return nil, err

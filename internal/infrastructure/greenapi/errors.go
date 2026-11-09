@@ -2,6 +2,7 @@ package greenapi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -79,19 +80,39 @@ func parseErrorMessage(body string) string {
 	return ""
 }
 
-// maskURL removes the API token (last path segment) from a Green API URL so it can
-// be safely included in error messages and logs.
-// URL format: {base}/waInstance{id}/{method}/{token}
+// maskURL replaces the token segment of a Green API URL with "***" so the URL can
+// be included in error messages and logs.
+// URL formats: {base}/waInstance{id}/{method}/{token}[/{extra}], {base}/partner/{method}/{token}
 func maskURL(rawURL string) string {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return "[url]"
 	}
 	parts := strings.Split(strings.TrimRight(u.Path, "/"), "/")
-	if len(parts) >= 2 {
-		// Replace last segment (token) with "***"
-		parts[len(parts)-1] = "***"
+	tokenIdx := -1
+	for i, part := range parts {
+		if strings.HasPrefix(part, "waInstance") || part == "partner" {
+			tokenIdx = i + 2
+			break
+		}
+	}
+	if tokenIdx < 0 || tokenIdx >= len(parts) {
+		tokenIdx = len(parts) - 1
+	}
+	if tokenIdx > 0 {
+		parts[tokenIdx] = "***"
 		u.Path = strings.Join(parts, "/")
+		u.RawPath = u.Path
 	}
 	return u.String()
+}
+
+// withoutURL drops the request URL that net/http adds to transport errors, because it
+// contains the API token. Callers add maskURL(url) to their own message instead.
+func withoutURL(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return urlErr.Err
+	}
+	return err
 }

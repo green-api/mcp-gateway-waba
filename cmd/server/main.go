@@ -175,7 +175,7 @@ func main() {
 
 		if cfg.Auth.Mode == "proxy" {
 			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, credentialStore, cfg.Auth.CacheTTL)
-			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient, credentialStore)
+			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)
 
@@ -193,7 +193,7 @@ func main() {
 
 		if cfg.Auth.Mode == "proxy" {
 			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, credentialStore, cfg.Auth.CacheTTL)
-			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient, credentialStore)
+			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)
 
@@ -210,7 +210,7 @@ func main() {
 
 		if cfg.Auth.Mode == "proxy" {
 			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, credentialStore, cfg.Auth.CacheTTL)
-			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient, credentialStore)
+			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)
 

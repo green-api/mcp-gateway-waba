@@ -4,16 +4,18 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 
 	"github.com/green-api/mcp-gateway-waba/internal/infrastructure/config"
 	"github.com/mark3labs/mcp-go/mcp"
 	mcpgo "github.com/mark3labs/mcp-go/server"
 )
 
-func partnerDo(ctx context.Context, httpMethod, url string, body any) ([]byte, error) {
+func partnerDo(ctx context.Context, httpMethod, endpoint string, body any) ([]byte, error) {
 	var reqBody io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
@@ -23,7 +25,7 @@ func partnerDo(ctx context.Context, httpMethod, url string, body any) ([]byte, e
 		reqBody = bytes.NewReader(data)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, httpMethod, url, reqBody)
+	req, err := http.NewRequestWithContext(ctx, httpMethod, endpoint, reqBody)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
@@ -33,7 +35,11 @@ func partnerDo(ctx context.Context, httpMethod, url string, body any) ([]byte, e
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("http request: %w", err)
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+		return nil, fmt.Errorf("partner API request: %w", err)
 	}
 	defer resp.Body.Close()
 
@@ -73,19 +79,19 @@ func registerPartnerTools(s *Server) {
 		mcp.NewTool(ToolDeleteInstance,
 			mcp.WithDescription("Delete an instance via the GREEN-API Partner API"),
 			mcp.WithString("partner_token", mcp.Required(), mcp.Description("Partner token from your GREEN-API dashboard")),
-			instanceArg(),
+			requiredInstanceArg(),
 		),
 		mcpgo.ToolHandlerFunc(func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			partnerToken, err := req.RequireString("partner_token")
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
-			instanceID, err := resolveInstanceID(ctx, req)
+			instanceID, err := req.RequireFloat("instance_id")
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
 			url := fmt.Sprintf("%s/partner/deleteInstance/%s", config.DefaultAPIURL, partnerToken)
-			result, err := partnerDo(ctx, http.MethodPost, url, map[string]any{"idInstance": instanceID})
+			result, err := partnerDo(ctx, http.MethodPost, url, map[string]any{"idInstance": uint64(instanceID)})
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}

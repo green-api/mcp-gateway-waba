@@ -10,7 +10,7 @@ import (
 
 func postRegister(t *testing.T, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	o := NewOAuthServer("https://mcp.example.com", nil, nil)
+	o := NewOAuthServer("https://mcp.example.com", nil)
 	rec := httptest.NewRecorder()
 	o.RegisterHandler()(rec, httptest.NewRequest(http.MethodPost, "/register", strings.NewReader(body)))
 	return rec
@@ -72,7 +72,7 @@ func TestRegisterRejectsInvalidMetadata(t *testing.T) {
 }
 
 func TestRegisterRejectsGet(t *testing.T) {
-	o := NewOAuthServer("https://mcp.example.com", nil, nil)
+	o := NewOAuthServer("https://mcp.example.com", nil)
 	rec := httptest.NewRecorder()
 	o.RegisterHandler()(rec, httptest.NewRequest(http.MethodGet, "/register", nil))
 	if rec.Code != http.StatusMethodNotAllowed {
@@ -81,7 +81,7 @@ func TestRegisterRejectsGet(t *testing.T) {
 }
 
 func TestMetadataAdvertisesRegistrationEndpoint(t *testing.T) {
-	o := NewOAuthServer("https://mcp.example.com", nil, nil)
+	o := NewOAuthServer("https://mcp.example.com", nil)
 	rec := httptest.NewRecorder()
 	o.MetadataHandler()(rec, httptest.NewRequest(http.MethodGet, "/.well-known/oauth-authorization-server", nil))
 	var meta map[string]interface{}
