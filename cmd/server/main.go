@@ -174,7 +174,7 @@ func main() {
 		log.Printf("starting SSE server on port %d (auth mode: %s)", cfg.Server.Port, cfg.Auth.Mode)
 
 		if cfg.Auth.Mode == "proxy" {
-			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, credentialStore, cfg.Auth.CacheTTL)
+			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, cfg.Auth.CacheTTL)
 			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)
@@ -192,7 +192,7 @@ func main() {
 		log.Printf("starting Streamable HTTP server on port %d (auth mode: %s)", cfg.Server.Port, cfg.Auth.Mode)
 
 		if cfg.Auth.Mode == "proxy" {
-			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, credentialStore, cfg.Auth.CacheTTL)
+			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, cfg.Auth.CacheTTL)
 			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)
@@ -209,7 +209,7 @@ func main() {
 		log.Printf("starting hybrid SSE+HTTP server on port %d (auth mode: %s)", cfg.Server.Port, cfg.Auth.Mode)
 
 		if cfg.Auth.Mode == "proxy" {
-			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, credentialStore, cfg.Auth.CacheTTL)
+			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, cfg.Auth.CacheTTL)
 			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)

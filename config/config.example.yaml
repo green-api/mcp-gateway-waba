@@ -51,7 +51,7 @@ auth:
 green_api:
   instances:
     # Primary instance — replace with your real values from console.green-api.com
-    # (Required for auth.mode: config, optional fallback for auth.mode: proxy)
+    # (Required for auth.mode: config. In auth.mode: proxy every request must bring its own credentials)
     - id: 1101000001
       api_token: "YOUR_API_TOKEN_HERE"
       api_url: "https://api.green-api.com"
