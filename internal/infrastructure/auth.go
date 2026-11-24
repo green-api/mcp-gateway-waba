@@ -34,7 +34,7 @@ func (m *CredentialManager) GetCredentials(instanceID uint64) (*domain.InstanceC
 	defer m.mu.RUnlock()
 	creds, ok := m.instances[instanceID]
 	if !ok {
-		return nil, fmt.Errorf("%w: %d. Call waba_connect first", domain.ErrInstanceNotFound, instanceID)
+		return nil, fmt.Errorf("%w: %d", domain.ErrInstanceNotFound, instanceID)
 	}
 	return creds, nil
 }

@@ -42,17 +42,13 @@ func TestRegisteredToolsHaveSubmissionReviewHints(t *testing.T) {
 	assertToolHints(t, tools, ToolCreateTemplate, false, true, false)
 	assertToolHints(t, tools, ToolDeleteTemplate, false, true, true)
 	assertToolHints(t, tools, ToolSetSettings, false, true, true)
-	assertToolHints(t, tools, ToolDisconnect, false, false, false)
 	assertToolHints(t, tools, ToolServiceMethod, false, true, true)
-	assertToolHints(t, tools, ToolCreateInstance, false, true, true)
-	assertToolHints(t, tools, ToolDeleteInstance, false, true, true)
-	assertToolHints(t, tools, ToolGetInstances, true, false, false)
 }
 
 func TestRegisteredToolsUsePrefixAndTitles(t *testing.T) {
 	tools := newTestServer().mcp.ListTools()
-	if len(tools) != 29 {
-		t.Errorf("expected 29 WABA tools, got %d", len(tools))
+	if len(tools) != 24 {
+		t.Errorf("expected 24 WABA tools, got %d", len(tools))
 	}
 	for name, entry := range tools {
 		if !strings.HasPrefix(name, ToolPrefix) {
@@ -67,14 +63,26 @@ func TestRegisteredToolsUsePrefixAndTitles(t *testing.T) {
 	}
 }
 
-func TestInstanceIDIsOnlyRequiredWhereItNamesTheInstance(t *testing.T) {
-	wantRequired := map[string]bool{ToolConnect: true, ToolDeleteInstance: true}
+func TestInstanceIDIsNeverRequired(t *testing.T) {
 	for name, entry := range newTestServer().mcp.ListTools() {
-		if _, ok := entry.Tool.InputSchema.Properties["instance_id"]; !ok {
-			continue
+		if slices.Contains(entry.Tool.InputSchema.Required, "instance_id") {
+			t.Errorf("%s requires instance_id, but the signed-in instance must be enough", name)
 		}
-		if got := slices.Contains(entry.Tool.InputSchema.Required, "instance_id"); got != wantRequired[name] {
-			t.Errorf("%s: instance_id required = %v, want %v", name, got, wantRequired[name])
+	}
+}
+
+func TestNoToolTakesCredentials(t *testing.T) {
+	tools := newTestServer().mcp.ListTools()
+	for _, name := range []string{"waba_connect", "waba_disconnect", "waba_create_instance", "waba_delete_instance", "waba_get_instances"} {
+		if _, ok := tools[name]; ok {
+			t.Errorf("%s must not be registered: sign-in goes through OAuth only", name)
+		}
+	}
+	for name, entry := range tools {
+		for _, arg := range []string{"api_token", "partner_token", "api_url"} {
+			if _, ok := entry.Tool.InputSchema.Properties[arg]; ok {
+				t.Errorf("%s takes %s, but credentials must come from the sign-in", name, arg)
+			}
 		}
 	}
 }

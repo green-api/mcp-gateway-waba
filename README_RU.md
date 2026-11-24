@@ -143,6 +143,7 @@ logging:
 - `GREEN_API_WIDGET_DOMAIN` — домен виджета для метаданных MCP Apps (по умолчанию равен `GREEN_API_BASE_URL`)
 - `GREEN_API_AUTH_MODE` — `config` или `proxy`
 - `GREEN_API_AUTH_CACHE_TTL` — время жизни (TTL) кэша учетных данных для proxy-авторизации (в секундах)
+- `GREEN_API_OAUTH_REDIRECT_ALLOWLIST` — адреса через запятую, которым разрешено получать результат входа через OAuth, например `https://claude.ai,https://chatgpt.com`. Если пусто, войти могут только клиенты на localhost
 - `GREEN_API_WEBHOOK_MODE` — `polling` или `receiver`
 - `LOG_LEVEL` — уровень логирования
 - `LOG_FORMAT` — `text` или `json`
@@ -203,11 +204,6 @@ docker run --rm -i \
 
 ## Инструменты MCP
 
-### Сессия
-
-- `waba_connect` — регистрация инстанса в сессии и проверка учетных данных
-- `waba_disconnect` — удаление инстанса из сессии
-
 ### Отправка
 
 - `waba_send_message` — произвольный текст (24-часовое окно)
@@ -227,7 +223,7 @@ docker run --rm -i \
 
 - `waba_create_template` — создание шаблона и отправка на проверку в Meta
 - `waba_edit_template` — редактирование шаблона в статусе REJECTED, APPROVED или PAUSED
-- `waba_get_templates` — список шаблонов от новых к старым с необязательным фильтром по статусу; большой список приходит частями (`offset`, `next_offset`)
+- `waba_get_templates` — список шаблонов от новых к старым с необязательным фильтром по статусу; текст шаблонов только с `include_text`; большой список приходит частями (`offset`, `next_offset`)
 - `waba_get_template` — один шаблон по ID
 - `waba_delete_template` — удаление по имени элемента
 - `waba_delete_template_by_id` — удаление одной версии по ID
@@ -248,14 +244,6 @@ docker run --rm -i \
 
 - `waba_show_messages_queue` — ожидающие отправки сообщения
 - `waba_clear_messages_queue` — очистка очереди исходящих сообщений
-
-### Партнёрские методы
-
-Требуют `partner_token` из партнёрского кабинета GREEN-API, отдельный от учетных данных инстанса.
-
-- `waba_create_instance` — создание нового инстанса
-- `waba_delete_instance` — удаление инстанса. Параметры: `partner_token`, `instance_id`
-- `waba_get_instances` — список всех инстансов партнёрского аккаунта
 
 ### Сервисные методы
 

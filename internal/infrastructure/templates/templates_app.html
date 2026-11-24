@@ -226,6 +226,7 @@
 
   const TOOL_LIST = 'waba_get_templates';
   const TOOL_SEND = 'waba_send_template';
+  const TOOL_DETAIL = 'waba_get_template';
   const STATUSES = ['ALL', 'APPROVED', 'PENDING', 'REJECTED', 'PAUSED', 'FAILED'];
 
   let instanceId = null;
@@ -234,6 +235,7 @@
   let query = '';
   let statusFilter = 'ALL';
   let loaded = false;
+  let detailIndex = -1;
 
   function reportSize() {
     const h = Math.max(480, Math.ceil(document.documentElement.scrollHeight));
@@ -393,6 +395,7 @@
   function openDetail(i) {
     const t = all[i];
     if (!t) return;
+    detailIndex = i;
     const st = statusOf(t);
     const cm = parseMeta(t);
     const buttons = Array.isArray(cm.buttons) ? cm.buttons : [];
@@ -433,6 +436,27 @@
       </div>`;
 
     document.getElementById('detail-view').classList.add('open');
+    loadText(i);
+  }
+
+  async function loadText(i) {
+    const t = all[i];
+    if (!t || t.textLoaded || t.data || t.containerMeta) return;
+    const id = t.templateId || t.id || '';
+    if (!id) return;
+    const args = instanceId != null ? { instance_id: instanceId, template_id: id } : { template_id: id };
+    try {
+      const res = await request('tools/call', { name: TOOL_DETAIL, arguments: args });
+      const text = (res?.content ?? []).find(c => c.type === 'text');
+      if (!text) return;
+      const parsed = JSON.parse(text.text);
+      const full = parsed.template || parsed;
+      t.data = full.data || '';
+      t.containerMeta = full.containerMeta || '';
+      t.vertical = full.vertical || '';
+      t.textLoaded = true;
+      if (detailIndex === i) openDetail(i);
+    } catch {}
   }
 
   function buttonHint(b) {
@@ -444,6 +468,7 @@
   }
 
   function closeDetail() {
+    detailIndex = -1;
     document.getElementById('detail-view').classList.remove('open');
   }
 

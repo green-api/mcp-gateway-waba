@@ -38,16 +38,16 @@ func registerResources(s *Server) {
 
 	s.addInstanceResource(ResourceInstanceState, "Instance State",
 		"Current WABA account state (authorized, notAuthorized, blocked, sleepMode, starting, yellowCard)",
-		domain.MethodGetStateInstance, ToolGetState)
+		domain.MethodGetStateInstance, ToolGetState, nil)
 	s.addInstanceResource(ResourceInstanceSettings, "Instance Settings",
-		"WABA notification settings: webhook URL, token and enabled webhook types",
-		domain.MethodGetSettings, ToolGetSettings)
+		"WABA notification settings: webhook URL and enabled webhook types",
+		domain.MethodGetSettings, ToolGetSettings, redactSettings)
 	s.addInstanceResource(ResourceInstanceTemplates, "Instance Templates",
-		"All message templates of the WABA account with their Meta review status",
-		domain.MethodGetTemplates, ToolGetTemplates)
+		"All message templates of the WABA account with their Meta review status, category and language, without template text",
+		domain.MethodGetTemplates, ToolGetTemplates, slimTemplatesResource)
 }
 
-func (s *Server) addInstanceResource(uri, name, description, method, toolName string) {
+func (s *Server) addInstanceResource(uri, name, description, method, toolName string, filter resultFilter) {
 	s.mcp.AddResourceTemplate(
 		mcp.NewResourceTemplate(uri, name,
 			mcp.WithTemplateDescription(description),
@@ -61,6 +61,11 @@ func (s *Server) addInstanceResource(uri, name, description, method, toolName st
 			raw, err := s.client.GetMethod(ctx, instanceID, method)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", toolName, err)
+			}
+			if filter != nil {
+				if raw, err = filter(raw); err != nil {
+					return nil, fmt.Errorf("%s: %w", toolName, err)
+				}
 			}
 			return []mcp.ResourceContents{
 				mcp.TextResourceContents{

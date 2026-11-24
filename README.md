@@ -143,6 +143,7 @@ Environment variables take precedence over the YAML config:
 - `GREEN_API_WIDGET_DOMAIN` — widget origin for MCP Apps submission metadata (defaults to `GREEN_API_BASE_URL`)
 - `GREEN_API_AUTH_MODE` — `config` or `proxy`
 - `GREEN_API_AUTH_CACHE_TTL` — proxy-auth credential cache TTL (seconds)
+- `GREEN_API_OAUTH_REDIRECT_ALLOWLIST` — comma-separated origins allowed to receive OAuth sign-ins, for example `https://claude.ai,https://chatgpt.com`. When empty, only clients on localhost can sign in
 - `GREEN_API_WEBHOOK_MODE` — `polling` or `receiver`
 - `LOG_LEVEL` — log level
 - `LOG_FORMAT` — `text` or `json`
@@ -203,11 +204,6 @@ docker run --rm -i \
 
 ## MCP Tools
 
-### Session
-
-- `waba_connect` — register an instance for the session and validate credentials
-- `waba_disconnect` — remove an instance from the session
-
 ### Sending
 
 - `waba_send_message` — free-form text (24-hour window)
@@ -227,7 +223,7 @@ docker run --rm -i \
 
 - `waba_create_template` — create and submit a template to Meta
 - `waba_edit_template` — edit a REJECTED, APPROVED or PAUSED template
-- `waba_get_templates` — list templates newest first, optional status filter; large lists come in pages (`offset`, `next_offset`)
+- `waba_get_templates` — list templates newest first, optional status filter; template text only with `include_text`; large lists come in pages (`offset`, `next_offset`)
 - `waba_get_template` — one template by ID
 - `waba_delete_template` — delete by element name
 - `waba_delete_template_by_id` — delete one version by ID
@@ -248,14 +244,6 @@ docker run --rm -i \
 
 - `waba_show_messages_queue` — pending outgoing messages
 - `waba_clear_messages_queue` — drop the outgoing queue
-
-### Partner API
-
-These require a `partner_token` from the GREEN-API partner dashboard, separate from any instance's own credentials.
-
-- `waba_create_instance` — create a new instance
-- `waba_delete_instance` — delete an instance. Params: `partner_token`, `instance_id`
-- `waba_get_instances` — list all instances under the partner account
 
 ### Service
 

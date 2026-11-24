@@ -21,7 +21,7 @@ func (e *APIError) Error() string {
 
 	switch {
 	case e.StatusCode == 401:
-		hint := "verify your Instance ID and API Token, or use waba_connect to re-authorize"
+		hint := "verify your Instance ID and API Token, then sign in again"
 		if msg != "" {
 			return fmt.Sprintf("authentication error (HTTP 401): %s — %s", msg, hint)
 		}
@@ -82,7 +82,7 @@ func parseErrorMessage(body string) string {
 
 // maskURL replaces the token segment of a Green API URL with "***" so the URL can
 // be included in error messages and logs.
-// URL formats: {base}/waInstance{id}/{method}/{token}[/{extra}], {base}/partner/{method}/{token}
+// URL format: {base}/waInstance{id}/{method}/{token}[/{extra}]
 func maskURL(rawURL string) string {
 	u, err := url.Parse(rawURL)
 	if err != nil {
@@ -91,7 +91,7 @@ func maskURL(rawURL string) string {
 	parts := strings.Split(strings.TrimRight(u.Path, "/"), "/")
 	tokenIdx := -1
 	for i, part := range parts {
-		if strings.HasPrefix(part, "waInstance") || part == "partner" {
+		if strings.HasPrefix(part, "waInstance") {
 			tokenIdx = i + 2
 			break
 		}

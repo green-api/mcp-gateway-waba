@@ -4,7 +4,7 @@ OpenClaw skill for messaging customers from an official WhatsApp Business API (W
 
 ## What it does
 
-Gives OpenClaw access to 29 tools: template and session messaging, file sending, template management with Meta review status, account settings, notifications, journals, queues, and instance provisioning via the Partner API — all through the GREEN-API WABA MCP gateway.
+Gives OpenClaw access to 24 tools: template and session messaging, file sending, template management with Meta review status, account settings, notifications, journals and queues — all through the GREEN-API WABA MCP gateway.
 
 ## Prerequisites
 

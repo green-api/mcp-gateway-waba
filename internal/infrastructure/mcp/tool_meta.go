@@ -13,11 +13,13 @@ const (
 
 	greenAPIDocsURL   = "https://green-api.com/en/docs/api/"
 	serviceMethodHint = greenAPIDocsURL
+
+	unreadableSettingsText  = "could not read the settings returned by GREEN-API"
+	unreadableTemplatesText = "could not read the templates returned by GREEN-API"
+	includeTextHint         = "Also return each template's text, header, footer, buttons and purpose. Set it only when the user wants to read the templates themselves; leave it off when they ask for names or statuses"
 )
 
 var toolTitles = map[string]string{
-	ToolConnect:              "Connect Instance",
-	ToolDisconnect:           "Disconnect Instance",
 	ToolSendMessage:          "Send Message",
 	ToolSendTemplate:         "Send Template",
 	ToolSendFile:             "Send File by URL",
@@ -42,10 +44,9 @@ var toolTitles = map[string]string{
 	ToolShowMessagesQueue:    "Show Messages Queue",
 	ToolClearMessagesQueue:   "Clear Messages Queue",
 	ToolServiceMethod:        "Service Method",
-	ToolCreateInstance:       "Create Partner Instance",
-	ToolDeleteInstance:       "Delete Partner Instance",
-	ToolGetInstances:         "List Partner Instances",
 }
+
+var hiddenSettingsKeys = []string{"wid", "webhookUrlToken"}
 
 var readOnlyTools = map[string]bool{
 	ToolGetState:             true,
@@ -59,12 +60,6 @@ var readOnlyTools = map[string]bool{
 	ToolLastIncomingMessages: true,
 	ToolLastOutgoingMessages: true,
 	ToolShowMessagesQueue:    true,
-	ToolGetInstances:         true,
-}
-
-var localOnlyTools = map[string]bool{
-	ToolConnect:    true,
-	ToolDisconnect: true,
 }
 
 var destructiveTools = map[string]bool{
@@ -80,8 +75,6 @@ var destructiveTools = map[string]bool{
 	ToolDeleteNotification: true,
 	ToolClearMessagesQueue: true,
 	ToolServiceMethod:      true,
-	ToolCreateInstance:     true,
-	ToolDeleteInstance:     true,
 }
 
 var widgetResourceByTool = map[string]string{
@@ -124,7 +117,7 @@ var postbackTextSchema = map[string]any{
 
 func applySubmissionReviewHints(tool *mcp.Tool) {
 	readOnly := readOnlyTools[tool.Name]
-	openWorld := !readOnly && !localOnlyTools[tool.Name]
+	openWorld := !readOnly
 	destructive := destructiveTools[tool.Name]
 
 	tool.Annotations.ReadOnlyHint = &readOnly

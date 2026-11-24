@@ -11,6 +11,9 @@ import (
 func postRegister(t *testing.T, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	o := NewOAuthServer("https://mcp.example.com", nil)
+	if err := o.SetRedirectAllowlist([]string{"https://claude.ai"}); err != nil {
+		t.Fatal(err)
+	}
 	rec := httptest.NewRecorder()
 	o.RegisterHandler()(rec, httptest.NewRequest(http.MethodPost, "/register", strings.NewReader(body)))
 	return rec

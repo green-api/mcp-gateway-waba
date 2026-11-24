@@ -3,9 +3,6 @@ package mcp
 const (
 	ToolPrefix = "waba_"
 
-	ToolConnect    = "waba_connect"
-	ToolDisconnect = "waba_disconnect"
-
 	ToolSendMessage      = "waba_send_message"
 	ToolSendTemplate     = "waba_send_template"
 	ToolSendFile         = "waba_send_file"
@@ -36,10 +33,6 @@ const (
 	ToolClearMessagesQueue = "waba_clear_messages_queue"
 
 	ToolServiceMethod = "waba_service_method"
-
-	ToolCreateInstance = "waba_create_instance"
-	ToolDeleteInstance = "waba_delete_instance"
-	ToolGetInstances   = "waba_get_instances"
 
 	PromptCustomerSupport   = "waba_customer_support"
 	PromptTemplateBroadcast = "waba_template_broadcast"

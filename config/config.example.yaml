@@ -44,6 +44,15 @@ auth:
   # Cache TTL for validated proxy credentials (seconds, proxy mode only)
   cache_ttl: 300
 
+  # Origins allowed to receive OAuth sign-ins (proxy mode). Nothing is allowed by default
+  # except http://localhost and loopback IPs. Env override: GREEN_API_OAUTH_REDIRECT_ALLOWLIST
+  # (comma-separated).
+  # oauth_redirect_allowlist:
+  #   - "https://claude.ai"
+  #   - "https://claude.com"
+  #   - "https://chatgpt.com"
+  #   - "https://chat.openai.com"
+
 # ─── GREEN-API WABA Instances ───────────────────────────────────────────────
 # WABA (official WhatsApp Business API) instances use the same instance ID and
 # API token as regular instances. They are connected in console.green-api.com;

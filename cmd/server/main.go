@@ -176,6 +176,7 @@ func main() {
 		if cfg.Auth.Mode == "proxy" {
 			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, cfg.Auth.CacheTTL)
 			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
+			configureRedirects(oauthSrv, cfg.Auth.OAuthRedirectAllowlist)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)
 
@@ -194,6 +195,7 @@ func main() {
 		if cfg.Auth.Mode == "proxy" {
 			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, cfg.Auth.CacheTTL)
 			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
+			configureRedirects(oauthSrv, cfg.Auth.OAuthRedirectAllowlist)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)
 
@@ -211,6 +213,7 @@ func main() {
 		if cfg.Auth.Mode == "proxy" {
 			proxyAuth := infrastructure.NewProxyAuthManager(apiClient, cfg.Auth.CacheTTL)
 			oauthSrv := infrastructure.NewOAuthServer(issuerURL, apiClient)
+			configureRedirects(oauthSrv, cfg.Auth.OAuthRedirectAllowlist)
 			proxyAuth.SetOAuthServer(oauthSrv)
 			log.Printf("OAuth 2.0 enabled — issuer: %s", issuerURL)
 
@@ -229,5 +232,14 @@ func main() {
 		if err := server.ServeStdio(ctx); err != nil {
 			log.Fatalf("server error: %v", err)
 		}
+	}
+}
+
+func configureRedirects(oauthSrv *infrastructure.OAuthServer, allowlist []string) {
+	if err := oauthSrv.SetRedirectAllowlist(allowlist); err != nil {
+		log.Fatalf("OAuth config error: %v", err)
+	}
+	if len(allowlist) == 0 {
+		log.Printf("OAuth redirect allowlist is empty: only clients on localhost can sign in. Set GREEN_API_OAUTH_REDIRECT_ALLOWLIST")
 	}
 }

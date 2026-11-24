@@ -27,6 +27,7 @@ func sampleTemplate(i int, status string) domain.Template {
 		Category:        "MARKETING",
 		TemplateType:    "DOCUMENT",
 		LanguageCode:    "ru",
+		Vertical:        "Анна, менеджер по продажам",
 		Data:            text + " | [Обсудить] | [GREEN API,https://green-api.com/]",
 		ContainerMeta:   string(containerMeta),
 		Meta:            string(meta),
@@ -39,7 +40,7 @@ func sampleTemplate(i int, status string) domain.Template {
 }
 
 func TestSlimTemplateKeepsWhatTheWidgetReads(t *testing.T) {
-	slim := slimTemplate(sampleTemplate(1, "APPROVED"))
+	slim := slimTemplate(sampleTemplate(1, "APPROVED"), true)
 	if slim.Meta != "" || slim.Namespace != "" || slim.Stage != "" || slim.ButtonSupported != "" || slim.CreatedOn != 0 {
 		t.Errorf("unused fields were kept: %+v", slim)
 	}
@@ -62,8 +63,36 @@ func TestSlimTemplateKeepsWhatTheWidgetReads(t *testing.T) {
 	}
 }
 
+func TestSlimTemplateLeavesTextOutByDefault(t *testing.T) {
+	slim := slimTemplate(sampleTemplate(1, "APPROVED"), false)
+	if slim.Data != "" || slim.ContainerMeta != "" || slim.Vertical != "" {
+		t.Errorf("template text was kept without include_text: %+v", slim)
+	}
+	if slim.TemplateID == "" || slim.ElementName == "" || slim.Status == "" || slim.Category == "" || slim.LanguageCode == "" || slim.ModifiedOn == 0 {
+		t.Errorf("name, status or metadata was dropped: %+v", slim)
+	}
+}
+
+func TestSlimTemplatesResourceLeavesTextOut(t *testing.T) {
+	raw, _ := json.Marshal(domain.GetTemplatesResponse{Templates: []domain.Template{sampleTemplate(1, "APPROVED"), sampleTemplate(2, "PENDING")}})
+	out, err := slimTemplatesResource(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(out), "Здравствуйте") || strings.Contains(string(out), "Анна") {
+		t.Errorf("resource still contains template text: %s", out)
+	}
+	var resp domain.GetTemplatesResponse
+	if err := json.Unmarshal(out, &resp); err != nil || len(resp.Templates) != 2 || resp.Templates[0].ElementName == "" || resp.Templates[0].Status == "" {
+		t.Errorf("resource lost the template list: %s", out)
+	}
+	if _, err := slimTemplatesResource([]byte("not json")); err == nil {
+		t.Error("an unreadable response must fail instead of passing through")
+	}
+}
+
 func TestTemplatesListFiltersByStatus(t *testing.T) {
-	list := templatesList([]domain.Template{sampleTemplate(1, "APPROVED"), sampleTemplate(2, "REJECTED"), sampleTemplate(3, "APPROVED")}, "APPROVED", 0)
+	list := templatesList([]domain.Template{sampleTemplate(1, "APPROVED"), sampleTemplate(2, "REJECTED"), sampleTemplate(3, "APPROVED")}, "APPROVED", 0, false)
 	if list.Total != 2 || list.Returned != 2 || list.Note != "" || list.NextOffset != 0 {
 		t.Fatalf("total=%d returned=%d note=%q", list.Total, list.Returned, list.Note)
 	}
@@ -78,7 +107,7 @@ func TestTemplatesListStaysUnderTheClaudeLimit(t *testing.T) {
 		templates = append(templates, sampleTemplate(i, "APPROVED"))
 	}
 	full, _ := json.Marshal(domain.GetTemplatesResponse{Templates: templates})
-	list := templatesList(templates, "", 0)
+	list := templatesList(templates, "", 0, true)
 	out, _ := json.Marshal(list)
 	chars := utf8.RuneCount(out)
 	if chars > templatesResultCharBudget+1000 {
@@ -101,7 +130,7 @@ func TestTemplatesListPagesCoverEveryTemplateOnce(t *testing.T) {
 	seen := make(map[string]bool, 600)
 	offset, pages := 0, 0
 	for {
-		page := templatesList(templates, "", offset)
+		page := templatesList(templates, "", offset, true)
 		pages++
 		for _, tpl := range page.Templates {
 			if seen[tpl.TemplateID] {
@@ -124,7 +153,7 @@ func TestTemplatesListPagesCoverEveryTemplateOnce(t *testing.T) {
 }
 
 func TestTemplatesListOffsetPastTheEnd(t *testing.T) {
-	list := templatesList([]domain.Template{sampleTemplate(1, "APPROVED")}, "", 50)
+	list := templatesList([]domain.Template{sampleTemplate(1, "APPROVED")}, "", 50, false)
 	if list.Total != 1 || list.Returned != 0 || list.NextOffset != 0 || list.Offset != 1 {
 		t.Errorf("offset past the end: %+v", list)
 	}

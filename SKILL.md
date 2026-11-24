@@ -16,9 +16,9 @@ Use this skill when the user wants to message customers from an **official Whats
 MCP endpoint (Streamable HTTP, preferred): `https://mcp-waba.green-api.com/mcp`
 MCP endpoint (legacy SSE): `https://mcp-waba.green-api.com/sse`
 
-The hosted endpoint uses OAuth 2.0 (Authorization Code + PKCE): the user authenticates once in a browser, after which the bearer token is bound to their `instance_id` + `api_token`. In this mode `instance_id` can be omitted from tool calls and `waba_connect` is not required.
+The hosted endpoint uses OAuth 2.0 (Authorization Code + PKCE): the user authenticates once in a browser, after which the bearer token is bound to their `instance_id` + `api_token`. In this mode `instance_id` can be omitted from tool calls.
 
-For self-hosted or stdio deployments call `waba_connect` first with `instance_id` and `api_token` (from console.green-api.com). Call `waba_disconnect` when done.
+For self-hosted or stdio deployments the instance is set in the server configuration (`GREEN_API_INSTANCE_ID` and `GREEN_API_TOKEN`) or sent as `X-Instance-Id` and `X-Api-Token` headers.
 
 ## Rules that differ from regular WhatsApp
 
@@ -28,13 +28,6 @@ For self-hosted or stdio deployments call `waba_connect` first with `instance_id
 - **No QR code.** WABA instances are connected in console.green-api.com. `waba_get_state` reports `authorized`, `notAuthorized`, `blocked`, `sleepMode`, `starting` or `yellowCard`.
 
 ## Tools
-
-### Session
-
-| Tool | Description |
-|---|---|
-| `waba_connect` | Register an instance (self-hosted only). Params: `instance_id`, `api_token`, optional `api_url` |
-| `waba_disconnect` | Remove the instance from the session |
 
 ### Sending
 
@@ -61,7 +54,7 @@ For self-hosted or stdio deployments call `waba_connect` first with `instance_id
 |---|---|
 | `waba_create_template` | Create and submit a template. Params: `element_name`, `language_code`, `category` (AUTHENTICATION/MARKETING/UTILITY), `template_type` (TEXT/IMAGE/VIDEO/DOCUMENT/CAROUSEL), `vertical`, `content`, `example`, optional `header`, `example_header`, `footer`, `buttons`, `cards`, `media_url`, `enable_sample`, `add_security_recommendation`, `code_expiration_minutes` |
 | `waba_edit_template` | Edit a REJECTED, APPROVED or PAUSED template. Params: `template_id` plus the fields to change |
-| `waba_get_templates` | List templates with status, newest first. Optional `status` filter. Large lists come in pages: pass `next_offset` from the response as `offset` |
+| `waba_get_templates` | List templates with status, newest first. Optional `status` filter. Template text is left out unless `include_text` is set; read one template with `waba_get_template`. Large lists come in pages: pass `next_offset` from the response as `offset` |
 | `waba_get_template` | One template. Params: `template_id` |
 | `waba_delete_template` | Delete by name. Params: `element_name` |
 | `waba_delete_template_by_id` | Delete one version. Params: `element_name`, `template_id` |
@@ -83,16 +76,6 @@ For self-hosted or stdio deployments call `waba_connect` first with `instance_id
 | `waba_last_outgoing_messages` | Params: `instance_id`, optional `minutes` (default 60, max 1440) |
 | `waba_show_messages_queue` | Pending outgoing messages |
 | `waba_clear_messages_queue` | Drop the outgoing queue |
-
-### Partner API
-
-Require a `partner_token` from the GREEN-API partner dashboard, separate from any instance's own credentials.
-
-| Tool | Description |
-|---|---|
-| `waba_create_instance` | Create a new instance. Params: `partner_token` |
-| `waba_delete_instance` | Delete an instance. Params: `partner_token`, `instance_id` |
-| `waba_get_instances` | List all instances under the partner account. Params: `partner_token` |
 
 ### Service
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -37,8 +38,9 @@ type GreenAPIConfig struct {
 
 // AuthConfig controls authentication mode for the MCP server.
 type AuthConfig struct {
-	Mode     string `yaml:"mode"`      // config | proxy
-	CacheTTL int    `yaml:"cache_ttl"` // seconds for credential cache (proxy mode only)
+	Mode                   string   `yaml:"mode"`      // config | proxy
+	CacheTTL               int      `yaml:"cache_ttl"` // seconds for credential cache (proxy mode only)
+	OAuthRedirectAllowlist []string `yaml:"oauth_redirect_allowlist"`
 }
 
 // WebhookConfig controls how notifications are received.
@@ -192,6 +194,9 @@ func applyEnvOverrides(cfg *Config) {
 		if ttl, err := strconv.Atoi(v); err == nil {
 			cfg.Auth.CacheTTL = ttl
 		}
+	}
+	if v := os.Getenv("GREEN_API_OAUTH_REDIRECT_ALLOWLIST"); v != "" {
+		cfg.Auth.OAuthRedirectAllowlist = strings.Split(v, ",")
 	}
 	if v := os.Getenv("GREEN_API_WEBHOOK_MODE"); v != "" {
 		cfg.Webhook.Mode = v

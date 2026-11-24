@@ -9,13 +9,11 @@ import (
 
 	"github.com/green-api/mcp-gateway-waba/internal/domain"
 	"github.com/green-api/mcp-gateway-waba/internal/infrastructure"
-	"github.com/green-api/mcp-gateway-waba/internal/infrastructure/config"
 	"github.com/mark3labs/mcp-go/mcp"
 	mcpgo "github.com/mark3labs/mcp-go/server"
 )
 
 func registerTools(s *Server) {
-	registerSessionTools(s)
 	registerSendingTools(s)
 	registerAccountTools(s)
 	registerTemplateTools(s)
@@ -23,15 +21,10 @@ func registerTools(s *Server) {
 	registerJournalTools(s)
 	registerQueueTools(s)
 	registerServiceMethodTool(s)
-	registerPartnerTools(s)
 }
 
 func instanceArg() mcp.ToolOption {
 	return mcp.WithNumber("instance_id", mcp.Description(sessionInstanceIDHint))
-}
-
-func requiredInstanceArg() mcp.ToolOption {
-	return mcp.WithNumber("instance_id", mcp.Required(), mcp.Description(instanceIDHint))
 }
 
 func (s *Server) addGetTool(tool mcp.Tool, method, emptyResult string) {
@@ -43,66 +36,6 @@ func (s *Server) addGetTool(tool mcp.Tool, method, emptyResult string) {
 		result, err := s.client.GetMethod(ctx, instanceID, method)
 		return rawResultOr(emptyResult, result, err)
 	}))
-}
-
-func registerSessionTools(s *Server) {
-	s.addTool(
-		mcp.NewTool(ToolConnect,
-			mcp.WithDescription("Register a GREEN-API WABA (official WhatsApp Business API) instance for this session and validate its credentials. Not needed on the hosted server, where OAuth binds the instance automatically."),
-			requiredInstanceArg(),
-			mcp.WithString("api_token", mcp.Required(), mcp.Description("Instance API token from console.green-api.com")),
-			mcp.WithString("api_url", mcp.Description("API base URL, defaults to "+config.DefaultAPIURL)),
-		),
-		mcpgo.ToolHandlerFunc(func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			instanceID, err := resolveInstanceID(ctx, req)
-			if err != nil {
-				return mcp.NewToolResultError(err.Error()), nil
-			}
-			if creds, ok := infrastructure.GetCredentialsFromContext(ctx); ok {
-				if creds.InstanceID != instanceID {
-					return mcp.NewToolResultError(fmt.Sprintf("This session is signed in to instance %d. To use instance %d, sign in with it instead.", creds.InstanceID, instanceID)), nil
-				}
-				state, err := s.client.GetMethod(ctx, instanceID, domain.MethodGetStateInstance)
-				if err != nil {
-					return mcp.NewToolResultError(fmt.Sprintf("Connection failed: %s", err.Error())), nil
-				}
-				return mcp.NewToolResultText(fmt.Sprintf(`{"connected": true, "instance_id": %d, "state": %s}`, instanceID, string(state))), nil
-			}
-			apiToken, err := req.RequireString("api_token")
-			if err != nil {
-				return mcp.NewToolResultError(err.Error()), nil
-			}
-			s.credentials.AddInstance(&domain.InstanceCredentials{
-				InstanceID: instanceID,
-				APIToken:   apiToken,
-				APIURL:     req.GetString("api_url", config.DefaultAPIURL),
-			})
-			state, err := s.client.GetMethod(ctx, instanceID, domain.MethodGetStateInstance)
-			if err != nil {
-				s.credentials.RemoveInstance(instanceID)
-				return mcp.NewToolResultError(fmt.Sprintf("Connection failed: %s", err.Error())), nil
-			}
-			return mcp.NewToolResultText(fmt.Sprintf(`{"connected": true, "instance_id": %d, "state": %s}`, instanceID, string(state))), nil
-		}),
-	)
-
-	s.addTool(
-		mcp.NewTool(ToolDisconnect,
-			mcp.WithDescription("Remove a WABA instance and its credentials from this session"),
-			instanceArg(),
-		),
-		mcpgo.ToolHandlerFunc(func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			instanceID, err := resolveInstanceID(ctx, req)
-			if err != nil {
-				return mcp.NewToolResultError(err.Error()), nil
-			}
-			if _, ok := infrastructure.GetCredentialsFromContext(ctx); ok {
-				return mcp.NewToolResultError("This session is bound to the instance it signed in with. To disconnect, remove the connector in your MCP client."), nil
-			}
-			s.credentials.RemoveInstance(instanceID)
-			return mcp.NewToolResultText(fmt.Sprintf(`{"disconnected": true, "instance_id": %d}`, instanceID)), nil
-		}),
-	)
 }
 
 func registerSendingTools(s *Server) {
@@ -243,12 +176,22 @@ func registerAccountTools(s *Server) {
 		domain.MethodGetStateInstance, `{}`,
 	)
 
-	s.addGetTool(
+	s.addTool(
 		mcp.NewTool(ToolGetSettings,
-			mcp.WithDescription("Get notification settings: webhook URL and token, and which webhook types are enabled"),
+			mcp.WithDescription("Get notification settings: webhook URL and which webhook types are enabled"),
 			instanceArg(),
 		),
-		domain.MethodGetSettings, `{}`,
+		mcpgo.ToolHandlerFunc(func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			instanceID, err := resolveInstanceID(ctx, req)
+			if err != nil {
+				return mcp.NewToolResultError(err.Error()), nil
+			}
+			result, err := s.client.GetMethod(ctx, instanceID, domain.MethodGetSettings)
+			if err == nil {
+				result, err = redactSettings(result)
+			}
+			return rawResultOr(`{}`, result, err)
+		}),
 	)
 
 	s.addTool(
@@ -424,10 +367,11 @@ func registerTemplateTools(s *Server) {
 
 	s.addTool(
 		mcp.NewTool(ToolGetTemplates,
-			mcp.WithDescription("List all message templates of the account with their Meta review status (PENDING, APPROVED, REJECTED, FAILED, PAUSED). Only APPROVED templates can be sent. Optionally filter by status. Newest first; a large list is returned in pages: when next_offset is present, call again with that offset."),
+			mcp.WithDescription("List message templates of the account with their Meta review status (PENDING, APPROVED, REJECTED, FAILED, PAUSED), category, language and type. Only APPROVED templates can be sent. Template text is left out unless include_text is set; to read one template use "+ToolGetTemplate+". Optionally filter by status. Newest first; a large list is returned in pages: when next_offset is present, call again with that offset."),
 			instanceArg(),
 			mcp.WithString("status", mcp.Enum(domain.TemplateStatuses...), mcp.Description("Return only templates with this status")),
 			mcp.WithNumber("offset", mcp.Description("Number of templates to skip, taken from next_offset of the previous page. Default 0")),
+			mcp.WithBoolean("include_text", mcp.Description(includeTextHint)),
 		),
 		mcpgo.ToolHandlerFunc(func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			instanceID, err := resolveInstanceID(ctx, req)
@@ -439,7 +383,7 @@ func registerTemplateTools(s *Server) {
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
-			return jsonResult(templatesList(resp.Templates, status, req.GetInt("offset", 0)))
+			return jsonResult(templatesList(resp.Templates, status, req.GetInt("offset", 0), req.GetBool("include_text", false)))
 		}),
 	)
 

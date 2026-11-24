@@ -51,6 +51,7 @@ const (
 type OAuthServer struct {
 	issuerURL string
 	client    application.WhatsAppClient
+	redirects *redirectAllowlist
 
 	codeMu sync.Mutex
 	codes  map[string]*pendingCode
@@ -81,9 +82,19 @@ func NewOAuthServer(issuerURL string, client application.WhatsAppClient) *OAuthS
 	return &OAuthServer{
 		issuerURL: strings.TrimRight(issuerURL, "/"),
 		client:    client,
+		redirects: &redirectAllowlist{origins: map[string]bool{}},
 		codes:     make(map[string]*pendingCode),
 		tokens:    make(map[string]*issuedToken),
 	}
+}
+
+func (o *OAuthServer) SetRedirectAllowlist(entries []string) error {
+	redirects, err := newRedirectAllowlist(entries)
+	if err != nil {
+		return err
+	}
+	o.redirects = redirects
+	return nil
 }
 
 // LookupToken returns credentials for a valid, non-expired bearer token.
@@ -212,6 +223,10 @@ func (o *OAuthServer) RegisterHandler() http.HandlerFunc {
 		for _, uri := range req.RedirectURIs {
 			if u, err := url.Parse(uri); err != nil || u.Scheme == "" || u.Host == "" {
 				writeTokenError(w, "invalid_redirect_uri", fmt.Sprintf("invalid redirect_uri %q", uri))
+				return
+			}
+			if !o.redirects.allowed(uri) {
+				writeTokenError(w, "invalid_redirect_uri", fmt.Sprintf("redirect_uri %q is not allowed", uri))
 				return
 			}
 		}
@@ -350,6 +365,11 @@ func (o *OAuthServer) showForm(w http.ResponseWriter, r *http.Request, instanceI
 	q := r.URL.Query()
 	clientID := q.Get("client_id")
 
+	if !o.redirects.allowed(q.Get("redirect_uri")) {
+		http.Error(w, "invalid_request: redirect_uri is missing or not allowed", http.StatusBadRequest)
+		return
+	}
+
 	// If instance ID is not yet known (first load) and client_id looks like a numeric
 	// instance ID, pre-fill the field so the user only needs to enter the API token.
 	if instanceID == "" {
@@ -361,6 +381,7 @@ func (o *OAuthServer) showForm(w http.ResponseWriter, r *http.Request, instanceI
 	data := authorizeFormData{
 		ClientID:            clientID,
 		RedirectURI:         q.Get("redirect_uri"),
+		RedirectHost:        redirectHost(q.Get("redirect_uri")),
 		CodeChallenge:       q.Get("code_challenge"),
 		CodeChallengeMethod: q.Get("code_challenge_method"),
 		State:               q.Get("state"),
@@ -399,6 +420,10 @@ func (o *OAuthServer) processForm(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid_request: malformed redirect_uri", http.StatusBadRequest)
 		return
 	}
+	if !o.redirects.allowed(redirectURI) {
+		http.Error(w, "invalid_request: redirect_uri is not allowed", http.StatusBadRequest)
+		return
+	}
 
 	isAJAX := r.Header.Get("X-Requested-With") == "fetch"
 
@@ -413,6 +438,7 @@ func (o *OAuthServer) processForm(w http.ResponseWriter, r *http.Request) {
 		data := authorizeFormData{
 			ClientID:            clientID,
 			RedirectURI:         redirectURI,
+			RedirectHost:        redirectHost(redirectURI),
 			CodeChallenge:       codeChallenge,
 			CodeChallengeMethod: codeChallengeMethod,
 			State:               state,
@@ -530,6 +556,7 @@ func writeTokenError(w http.ResponseWriter, code, description string) {
 type authorizeFormData struct {
 	ClientID            string
 	RedirectURI         string
+	RedirectHost        string
 	CodeChallenge       string
 	CodeChallengeMethod string
 	State               string
