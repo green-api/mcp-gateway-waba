@@ -11,5 +11,5 @@
   "repository": "https://github.com/green-api/mcp-gateway-waba",
   "license": "MIT",
   "keywords": ["whatsapp", "waba", "whatsapp-business", "green-api", "mcp", "messaging", "templates"],
-  "logo": "internal/infrastructure/templates/greenapi.png"
+  "logo": "assets/logo.png"
 }
