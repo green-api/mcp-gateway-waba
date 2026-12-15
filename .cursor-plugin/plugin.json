@@ -1,12 +1,14 @@
 {
   "name": "green-api-waba",
-  "displayName": "GREEN-API WhatsApp Business (WABA)",
+  "displayName": "WhatsApp Business by GREEN-API",
   "version": "1.0.5",
   "description": "Send WhatsApp Business template and session messages, manage message templates and receive notifications through GREEN-API.",
   "author": {
     "name": "GREEN-API",
-    "email": "support@green-api.com"
+    "email": "support@greenapi.com"
   },
+  "homepage": "https://green-api.com/en/waba",
+  "repository": "https://github.com/green-api/mcp-gateway-waba",
   "license": "MIT",
   "keywords": ["whatsapp", "waba", "whatsapp-business", "green-api", "mcp", "messaging", "templates"],
   "logo": "internal/infrastructure/templates/greenapi.png"
