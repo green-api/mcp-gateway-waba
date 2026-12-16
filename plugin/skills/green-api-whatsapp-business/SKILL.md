@@ -16,10 +16,8 @@ WABA follows Meta's rules, which differ from regular WhatsApp: customers must be
 Skip this section if `waba_*` tools are already available.
 
 - Server URL: `https://mcp-waba.green-api.com/mcp` (Streamable HTTP).
-- Claude Code: `claude mcp add --transport http green-api-waba https://mcp-waba.green-api.com/mcp`
-- Clients configured with JSON: `{"mcpServers": {"green-api-waba": {"url": "https://mcp-waba.green-api.com/mcp"}}}`
+- Setup steps for the user: [setup guide](https://green-api.com/en/waba/docs/integration/mcp/integration-setup/).
 - Sign-in: on first use the client opens a GREEN-API page in the browser, where the user enters the instance ID and API token. After that, leave `instance_id` out of tool calls: the signed-in instance is used.
-- Clients without browser sign-in can send the headers `X-Instance-Id` and `X-Api-Token` instead.
 - Do not ask the user to paste the API token into the chat.
 
 ## Check the account first

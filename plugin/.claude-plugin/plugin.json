@@ -1,7 +1,7 @@
 {
   "name": "green-api-waba",
   "displayName": "WhatsApp Business by GREEN-API",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Message customers through the official WhatsApp Business API with GREEN-API: send approved templates, reply inside the 24-hour window, manage message templates and read incoming messages.",
   "author": {
     "name": "GREEN-API",
